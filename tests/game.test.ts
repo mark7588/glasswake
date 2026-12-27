@@ -20,6 +20,9 @@ describe('map', () => {
     expect(terrainAt(-1, 0)).toBeNull();
     expect(terrainAt(MAP_W, MAP_H)).toBeNull();
   });
+  it('blocks the ground the refinery stands on', () => {
+    for (const [x, y] of [[17, 9], [16, 10], [17, 10]]) expect(terrainAt(x, y)).toBe('base');
+  });
   it('walks the road from entrance to refinery', () => {
     expect(roadPoint(0)).toEqual(ROAD[0]);
     expect(roadPoint(ROAD_LENGTH)).toEqual(BASE);

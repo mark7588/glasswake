@@ -1,3 +1,4 @@
+/** 'base' is the two-by-two block the refinery stands on. */
 export type Terrain = 'salt' | 'rock' | 'road' | 'base';
 export interface Point { x: number; y: number }
 
@@ -43,7 +44,7 @@ export const AIR_LENGTH = Math.hypot(BASE.x - ROAD[0].x, BASE.y - ROAD[0].y);
 export function terrainAt(x: number, y: number): Terrain | null {
   if (!Number.isInteger(x) || !Number.isInteger(y)) return null;
   if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return null;
-  if (x === BASE.x && y === BASE.y) return 'base';
+  if (x >= BASE.x && x <= BASE.x + 1 && y >= BASE.y && y <= BASE.y + 1) return 'base';
   if (roadCells.has(`${x},${y}`)) return 'road';
   return ROWS[y][x] === '#' ? 'rock' : 'salt';
 }

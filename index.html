@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Glasswake</title>
+  <meta name="claude:search" content="Glasswake is a browser tower defense game. The player builds towers on an isometric white salt desert to protect a water refinery from 15 waves of raiders, while noise on the salt draws a burrowing beast that wrecks towers and raiders alike. Cobalt, white, amber and crimson strategy game for mouse and touch.">
+</head>
+<body>
+  <div id="app">
+    <header id="top">
+      <strong id="brand">Glasswake</strong>
+      <dl id="stats">
+        <div><dt>Glass</dt><dd id="glass"></dd></div>
+        <div><dt>Refinery</dt><dd id="hull"></dd></div>
+        <div><dt>Wave</dt><dd id="wave"></dd></div>
+      </dl>
+      <div id="noise">
+        <span id="noise-label">Noise</span>
+        <div id="noise-track" role="meter" aria-label="Noise on the salt" aria-valuemin="0" aria-valuemax="100"><i id="noise-fill"></i></div>
+      </div>
+      <div id="controls">
+        <button id="pause" type="button">Pause</button>
+        <button id="speed" type="button" aria-pressed="false" aria-label="Double speed">2×</button>
+        <button id="restart" type="button">Restart</button>
+      </div>
+    </header>
+    <main id="stage">
+      <div id="board"></div>
+      <p id="toast" role="status"></p>
+    </main>
+    <footer id="dock">
+      <div id="shop"></div>
+      <section id="detail" hidden></section>
+      <button id="go" type="button"></button>
+    </footer>
+  </div>
+  <dialog id="dialog"></dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

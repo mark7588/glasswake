@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" width="360" height="260">
+  <defs>
+    <linearGradient id="hide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c63c9"/><stop offset="1" stop-color="#131c52"/></linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8ff"/><stop offset="1" stop-color="#7f93dc"/></linearGradient>
+  </defs>
+  <g stroke="#0c1238" stroke-width="4" stroke-linejoin="round">
+    <path fill="url(#hide)" d="M128 128 C88 60 40 52 8 84 C36 88 46 100 44 116 C30 116 18 124 12 140 C44 138 60 150 66 170 C92 180 118 176 138 162Z"/>
+    <path fill="url(#hide)" d="M232 128 C272 60 320 52 352 84 C324 88 314 100 316 116 C330 116 342 124 348 140 C316 138 300 150 294 170 C268 180 242 176 222 162Z"/>
+    <path fill="url(#hide)" d="M180 28 C232 32 262 84 258 146 C255 200 224 238 180 240 C136 238 105 200 102 146 C98 84 128 32 180 28Z"/>
+    <path fill="url(#plate)" d="M180 20 L212 62 L180 78 L148 62Z"/>
+    <path fill="url(#plate)" d="M140 70 L180 90 L220 70 L238 112 L180 134 L122 112Z"/>
+    <path fill="url(#plate)" d="M118 124 L180 148 L242 124 L240 164 L180 190 L120 164Z"/>
+    <path fill="#0c1238" d="M126 180 L180 204 L234 180 C228 214 208 236 180 238 C152 236 132 214 126 180Z"/>
+    <path fill="#eef3ff" stroke-width="3" d="M132 196 L104 236 L150 222Z M228 196 L256 236 L210 222Z"/>
+  </g>
+  <g fill="#5ff2e4"><circle cx="152" cy="208" r="5"/><circle cx="166" cy="215" r="4"/><circle cx="194" cy="215" r="4"/><circle cx="208" cy="208" r="5"/></g>
+</svg>
