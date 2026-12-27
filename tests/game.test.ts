@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Game } from '../src/sim/game';
 import { AIR_LENGTH, BASE, MAP_H, MAP_W, ROAD, ROAD_LENGTH, roadPoint, terrainAt } from '../src/sim/map';
-import { ENEMIES, SELL_SHARE, START_GLASS, TOWERS, UNDERTOW, WAVES } from '../src/settings';
+import { ENEMIES, JAM_FIRE_RATE, SALT_FIRE_RATE, SELL_SHARE, START_GLASS, TOWERS, UNDERTOW, WAVES } from '../src/settings';
 
 let game: Game;
 beforeEach(() => { game = new Game(); game.glass = 10000; });
@@ -73,6 +73,17 @@ describe('waves', () => {
     expect(WAVES).toHaveLength(15);
     WAVES.forEach((w, i) => expect(w.some(x => x.kind === 'boss')).toBe((i + 1) % 5 === 0));
   });
+  it('sends more raiders than the first release in every wave', () => {
+    const before = [7, 11, 11, 14, 11, 13, 22, 18, 24, 12, 38, 28, 36, 54, 32];
+    WAVES.forEach((w, i) => expect(w.reduce((n, x) => n + x.count, 0), `wave ${i + 1}`).toBeGreaterThan(before[i]));
+  });
+  it('sends the stronger ground raiders from the middle waves on', () => {
+    for (const kind of ['breaker', 'jammer'] as const) {
+      expect(ENEMIES[kind].flies).toBe(false);
+      expect(ENEMIES[kind].health).toBeGreaterThan(ENEMIES.crawler.health);
+      expect(WAVES.filter(w => w.some(x => x.kind === kind)).length).toBeGreaterThanOrEqual(4);
+    }
+  });
   it('starts only one wave when pressed twice', () => {
     expect([game.startWave(), game.startWave()]).toEqual([true, false]);
     expect(game.wave).toBe(1);
@@ -140,6 +151,26 @@ describe('towers', () => {
       expect(e.dist - before).toBeCloseTo(ENEMIES.glider.speed * 0.05);
     }
   });
+  it('reach 1.5 times as far as in the first release', () => {
+    expect(TOWERS.bolt.levels.map(l => l.range)).toEqual([4.05, 4.5, 5.1]);
+    expect(TOWERS.cannon.levels.map(l => l.range)).toEqual([4.35, 4.8, 5.4]);
+  });
+  /** Shots fired in 20 seconds at a target that cannot die. */
+  const shots = (at: { x: number; y: number }, jammer?: number) => {
+    game = new Game(); game.build('bolt', at.x, at.y);
+    quietWave(); game.enemies.length = 0;
+    const e = game.spawn('boss'); e.speed = 0; e.dist = 4; e.health = e.maxHealth = 1e9;
+    if (jammer !== undefined) { const j = game.spawn('jammer'); j.speed = 0; j.dist = jammer; j.health = j.maxHealth = 1e9; }
+    run(20);
+    return game.drainEvents().filter(v => v.type === 'shot').length;
+  };
+  it('fire faster on salt', () => {
+    expect(shots(SALT) / shots(ROCK)).toBeCloseTo(SALT_FIRE_RATE, 1);
+  });
+  it('fire slower near a jammer, and recover out of its reach', () => {
+    expect(shots(ROCK, 4) / shots(ROCK)).toBeCloseTo(JAM_FIRE_RATE, 1);
+    expect(shots(ROCK, 20)).toBe(shots(ROCK));
+  });
   it('mist slows ground raiders', () => {
     game.build('mist', SALT.x, SALT.y);
     quietWave(); game.enemies.length = 0;
@@ -190,7 +221,7 @@ describe('the Undertow', () => {
     const onRock = game.build('harvester', ROCK.x, ROCK.y)!;
     quietWave(); game.enemies.length = 0;
     const ground = game.spawn('boss'), air = game.spawn('glider');
-    ground.dist = 4; ground.speed = 0; air.speed = 0; air.dist = AIR_LENGTH * 0.27;
+    ground.dist = 4; ground.speed = 0; ground.health = ground.maxHealth = 1e6; air.speed = 0; air.dist = AIR_LENGTH * 0.27;
     summon();
     expect(game.hunt).toMatchObject(SALT);
     run(UNDERTOW.warning - 0.2);
@@ -201,6 +232,16 @@ describe('the Undertow', () => {
     expect(ground.maxHealth - ground.health).toBeCloseTo(UNDERTOW.damage);
     expect(air.health).toBe(air.maxHealth);
     expect(game.noise).toBeLessThan(5);
+  });
+  it('hits raiders twice as hard as in the first release, even when it came for a weapon', () => {
+    game.build('cannon', SALT.x, SALT.y);
+    quietWave(); game.enemies.length = 0;
+    const e = game.spawn('boss'); e.speed = 0; e.dist = 4; e.health = e.maxHealth = 1e6;
+    summon(); game.buildings[0].wait = 1e9; const before = e.health;
+    run(UNDERTOW.warning + 0.1);
+    expect(UNDERTOW.damage).toBe(520);
+    expect(before - e.health).toBeCloseTo(520);
+    expect(game.buildings).toHaveLength(0);
   });
   it('prefers a drum over a louder building', () => {
     game.build('harvester', 0, 0)!.loudness = 999;

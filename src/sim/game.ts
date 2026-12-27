@@ -1,6 +1,6 @@
 /** All game rules. No drawing and no browser code, so it can be tested on its own. */
 import {
-  ENEMIES, EnemyKind, HEALTH_GROWTH, Level, ROCK_INCOME_SHARE, SELL_SHARE, START_GLASS, START_HULL,
+  ENEMIES, EnemyKind, HEALTH_GROWTH, JAM_FIRE_RATE, Level, ROCK_INCOME_SHARE, SALT_FIRE_RATE, SELL_SHARE, START_GLASS, START_HULL,
   TOWERS, TowerKind, UNDERTOW, WAVES, WAVE_BONUS,
 } from '../settings';
 import { AIR_LENGTH, Point, ROAD_LENGTH, airPoint, roadPoint, terrainAt } from './map';
@@ -13,6 +13,8 @@ export interface Building extends Point {
   onSalt: boolean;
   /** Seconds until it can fire again. */
   wait: number;
+  /** A jammer is slowing it down right now. */
+  jammed: boolean;
   /** Recent noise, used by the Undertow to pick a target. */
   loudness: number;
 }
@@ -87,7 +89,7 @@ export class Game {
     this.glass -= cost;
     const b: Building = {
       id: this.nextId++, kind, x, y, level: 0, spent: cost,
-      onSalt: terrainAt(x, y) === 'salt', wait: 0, loudness: 0,
+      onSalt: terrainAt(x, y) === 'salt', wait: 0, jammed: false, loudness: 0,
     };
     this.buildings.push(b);
     return b;
@@ -178,8 +180,10 @@ export class Game {
   private progress(e: Enemy) { return e.dist / (ENEMIES[e.kind].flies ? AIR_LENGTH : ROAD_LENGTH); }
 
   private runBuildings(dt: number) {
+    const jammers = this.enemies.filter(e => ENEMIES[e.kind].jams);
     for (const b of this.buildings) {
       const s = this.stats(b);
+      b.jammed = !!s.damage && jammers.some(j => near(j, b, ENEMIES[j.kind].jams!));
       b.loudness = Math.max(0, b.loudness - UNDERTOW.fade * dt);
       this.addNoise(b, (s.hum ?? 0) * dt);
       if (s.income) this.glass += s.income * (b.onSalt ? 1 : ROCK_INCOME_SHARE) * dt;
@@ -188,7 +192,7 @@ export class Game {
   }
 
   private fire(b: Building, s: Level, dt: number) {
-    b.wait -= dt;
+    b.wait -= dt * (b.onSalt ? SALT_FIRE_RATE : 1) * (b.jammed ? JAM_FIRE_RATE : 1);
     if (b.wait > 0) return;
     const info = TOWERS[b.kind];
     let target: Enemy | null = null;
@@ -264,6 +268,7 @@ export class Game {
     const bonus = WAVE_BONUS.base + WAVE_BONUS.perWave * this.wave;
     this.glass += bonus;
     this.noise = 0;
+    for (const b of this.buildings) b.jammed = false;
     this.phase = 'build';
     this.events.push({ type: 'waveCleared', bonus });
   }

@@ -1,6 +1,6 @@
 /** The HTML controls around the map. */
 import { ART } from './art';
-import { ENEMIES, START_HULL, TOWERS, TowerKind, UNDERTOW, WAVES } from './settings';
+import { ENEMIES, EnemyKind, SALT_FIRE_RATE, START_HULL, TOWERS, TowerKind, UNDERTOW, WAVES } from './settings';
 import type { Session } from './session';
 import type { Building } from './sim/game';
 
@@ -74,7 +74,7 @@ export function createHud(session: Session) {
 
   const describe = (b: Building, level: number) => {
     const s = TOWERS[b.kind].levels[level], out: string[] = [];
-    if (s.damage) out.push(`${s.damage} damage every ${s.reload}s`);
+    if (s.damage) out.push(`${s.damage} damage every ${+(s.reload! / (b.onSalt ? SALT_FIRE_RATE : 1)).toFixed(2)}s`);
     if (s.slow) out.push(`slows by ${Math.round((1 - s.slow) * 100)}%`);
     if (s.income) out.push(`${(s.income * (b.onSalt ? 1 : 0.5)).toFixed(1)} glass a second`);
     if (s.bait) out.push(`Undertow strikes ${s.bait}× as hard${s.sturdy ? ', drum survives' : ''}`);
@@ -92,7 +92,7 @@ export function createHud(session: Session) {
       if (!b) return;
       detail.innerHTML = `<div class="about"><b>${TOWERS[b.kind].name}, level ${b.level + 1}</b>
         <p>Now: ${describe(b, b.level)}</p>${cost ? `<p>Next: ${describe(b, b.level + 1)}</p>` : ''}
-        <p>${b.onSalt ? 'On salt: its noise carries.' : 'On rock: silent and safe.'}</p></div>
+        <p>${b.onSalt ? `On salt: ${TOWERS[b.kind].levels[0].damage ? 'fires faster, but ' : ''}its noise carries.` : 'On rock: silent and safe.'}</p></div>
         <div class="acts">${cost ? `<button type="button" data-do="up">Upgrade for ${cost}</button>` : ''}
         <button type="button" data-do="sell">Sell for ${session.game.sellValue(b)}</button>
         <button type="button" data-do="close">Back</button></div>`;
@@ -118,10 +118,25 @@ export function createHud(session: Session) {
     }
   };
 
-  const preview = (i: number) => {
-    const count = new Map<string, number>();
-    for (const g of WAVES[i]) count.set(ENEMIES[g.kind].name, (count.get(ENEMIES[g.kind].name) ?? 0) + g.count);
-    return [...count].map(([name, c]) => `${c} ${name}${c > 1 ? 's' : ''}`).join(', ');
+  /** What the player should know the first time each of these appears. */
+  const ADVICE: Partial<Record<EnemyKind, string>> = {
+    crawler: 'Crawlers have armor. Cannons go straight through it.',
+    glider: 'Gliders fly over the road. Only Bolt Throwers can hit them.',
+    boss: 'A Siege Hauler is coming. It costs 10 refinery health if it gets through.',
+    breaker: 'Breakers have the thickest armor. Bring cannons, or the Undertow.',
+    jammer: 'Jammers halve the fire rate of weapons in their purple ring.',
+  };
+  const next = $('next');
+  let previewed = -1;
+  const showNext = (wave: number) => {
+    if (previewed === wave) return;
+    previewed = wave;
+    const count = new Map<EnemyKind, number>();
+    for (const g of WAVES[wave]) count.set(g.kind, (count.get(g.kind) ?? 0) + g.count);
+    const fresh = [...count.keys()].filter(k => ADVICE[k] && !WAVES.slice(0, wave).some(w => w.some(g => g.kind === k)));
+    next.innerHTML = `<h2>Next wave</h2><ul>${[...count].map(([k, c]) =>
+      `<li><img src="${ART[`${k}_SE`]}" alt=""><b>${c}</b> ${ENEMIES[k].name}${c > 1 ? 's' : ''}</li>`).join('')}</ul>
+      ${fresh.map(k => `<p>${ADVICE[k]}</p>`).join('')}`;
   };
 
   session.refresh = () => {
@@ -146,17 +161,18 @@ export function createHud(session: Session) {
     showDetail(session.selected);
     go.disabled = game.phase !== 'build';
     setText(go, game.phase === 'build' ? `Start wave ${game.wave + 1}` : `${game.enemies.length + game.waiting} raiders left`);
-    go.title = game.phase === 'build' ? preview(game.wave) : '';
+    next.hidden = game.phase !== 'build';
+    if (game.phase === 'build') showNext(game.wave);
     if (game.over && !ended) {
       ended = true;
       if (game.phase === 'won') open('The refinery stands', `<p>All ${WAVES.length} waves broken, with ${game.hull} of ${START_HULL} refinery health left.</p>`, 'Play again', () => session.restart());
-      else open('The refinery has fallen', `<p>You held until wave ${game.wave}. Mist Sprayers slow a crowd for your cannons, and a drum beside the road turns the Undertow on the raiders.</p>`, 'Try again', () => session.restart());
+      else open('The refinery has fallen', `<p>You held until wave ${game.wave}. Mist Sprayers slow a crowd for your cannons, new towers matter as much as upgrades, and a drum beside the road turns the Undertow on the raiders.</p>`, 'Try again', () => session.restart());
     }
   };
 
   open('Glasswake', `<p>Raiders want the last water refinery on the salt flats. Hold them off for ${WAVES.length} waves.</p>
     <ul><li>Pick a tower below, then a cell on the map. Dotted cells are the safe choice.</li>
-    <li><b>Blue rock</b> muffles noise, so it is safe. <b>White salt</b> has better spots, but noise carries.</li>
+    <li><b>Blue rock</b> muffles noise, so it is safe. <b>White salt</b> lets weapons fire faster, but noise carries.</li>
     <li>Fill the noise meter and the <b>Undertow</b> strikes your loudest building on salt. It crushes raiders too, so a Decoy Drum by the road is a trap.</li></ul>`,
     'Take command', () => {});
 }

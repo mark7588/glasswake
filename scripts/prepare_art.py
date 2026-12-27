@@ -7,7 +7,7 @@ import colorsys, os, sys
 from PIL import Image
 
 kit, moon, out = sys.argv[1:4]
-CRIMSON, TEAL, SLATE = 345 / 360, 187 / 360, 226 / 360
+CRIMSON, VIOLET, TEAL, SLATE = 345 / 360, 282 / 360, 187 / 360, 226 / 360
 DIRS = ["NE", "NW", "SE", "SW"]
 # game name: (kit name, new hue for the orange parts or None, directions, output width)
 PIECES = {
@@ -18,6 +18,8 @@ PIECES = {
     "skiff": ("craft_racer", CRIMSON, DIRS, 130),
     "crawler": ("craft_cargoB", CRIMSON, DIRS, 170),
     "glider": ("craft_speederD", CRIMSON, DIRS, 150),
+    "breaker": ("craft_miner", CRIMSON, DIRS, 200),
+    "jammer": ("craft_speederB", VIOLET, DIRS, 150),
     "boss": ("craft_cargoA", CRIMSON, DIRS, 260),
     "refinery": ("hangar_largeB", None, ["SE"], 330),
     "tank": ("rocket_fuelB", None, ["SE"], 100),

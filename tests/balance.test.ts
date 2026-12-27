@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/sim/game';
 import { MAP_H, MAP_W, roadPoint, ROAD_LENGTH, terrainAt } from '../src/sim/map';
-import { TOWERS, TowerKind } from '../src/settings';
+import { START_HULL, TOWERS, TowerKind } from '../src/settings';
 
 /** How much road a tower here would cover: a stand-in for a player's sense of a good spot. */
 const cover = (x: number, y: number, range: number) => {
@@ -53,6 +53,8 @@ const rock = { bolt: 'rock', cannon: 'rock', mist: 'rock', harvester: 'rock' };
 const salt = { bolt: 'salt', cannon: 'salt', mist: 'salt', harvester: 'salt' };
 const MIX = ['bolt', 'bolt', 'bolt', 'cannon', 'harvester', 'mist', 'bolt', 'cannon', 'up', 'up', 'bolt', 'up', 'cannon', 'up', 'up',
   'bolt', 'up', 'up', 'cannon', 'up', 'up', 'bolt', 'up', 'up', 'up', 'up'];
+/** Keeps adding towers instead of stopping once the first plan is built. */
+const GROWING = [...MIX, ...Array.from({ length: 6 }, () => ['bolt', 'up', 'up', 'cannon', 'up', 'up']).flat()];
 
 describe('balance', () => {
   it('no towers loses by wave 3', () => {
@@ -61,9 +63,15 @@ describe('balance', () => {
     expect(g.phase).toBe('lost');
     expect(g.wave).toBeLessThanOrEqual(3);
   });
-  it('a varied, sensible defense on rock can win', () => {
-    const r = play(MIX, rock); console.log('mixed rock', r);
+  it('a varied defense that keeps growing can win, but not untouched', () => {
+    const r = play(GROWING, rock); console.log('mixed rock', r);
     expect(r.phase).toBe('won');
+    expect(r.hull).toBeLessThan(START_HULL);
+  });
+  it('a defense that stops growing falls in the last waves', () => {
+    const r = play(MIX, rock); console.log('mixed, no growth', r);
+    expect(r.phase).toBe('lost');
+    expect(r.wave).toBeGreaterThanOrEqual(12);
   });
   it('the same defense carelessly on salt gets the Undertow', () => {
     const r = play(MIX, salt); console.log('mixed salt', r);

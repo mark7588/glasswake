@@ -1,7 +1,7 @@
 # Glasswake
 
 An original desert tower defense game for the browser. Protect the water refinery from 15 waves of
-raiders. Towers on rock are safe. Towers on salt can reach better spots, but their noise draws the
+raiders. Towers on rock are safe. Weapons on salt fire faster, but their noise draws the
 Undertow, which wrecks your towers and crushes raiders.
 
 ## Run it

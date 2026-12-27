@@ -4,7 +4,7 @@
  */
 
 export type TowerKind = 'bolt' | 'cannon' | 'mist' | 'drum' | 'harvester';
-export type EnemyKind = 'skiff' | 'crawler' | 'glider' | 'boss';
+export type EnemyKind = 'skiff' | 'crawler' | 'glider' | 'breaker' | 'jammer' | 'boss';
 
 export const START_GLASS = 220;
 export const START_HULL = 20;
@@ -52,9 +52,9 @@ export const TOWERS: Record<TowerKind, TowerInfo> = {
     hitsAir: true,
     pierce: 0,
     levels: [
-      { cost: 60, range: 2.7, damage: 11, reload: 0.7, shotNoise: 0.5 },
-      { cost: 55, range: 3.0, damage: 19, reload: 0.62, shotNoise: 0.5 },
-      { cost: 110, range: 3.4, damage: 34, reload: 0.52, shotNoise: 0.5 },
+      { cost: 60, range: 4.05, damage: 11, reload: 0.7, shotNoise: 0.5 },
+      { cost: 55, range: 4.5, damage: 19, reload: 0.62, shotNoise: 0.5 },
+      { cost: 110, range: 5.1, damage: 34, reload: 0.52, shotNoise: 0.5 },
     ],
   },
   cannon: {
@@ -63,9 +63,9 @@ export const TOWERS: Record<TowerKind, TowerInfo> = {
     hitsAir: false,
     pierce: 1,
     levels: [
-      { cost: 110, range: 2.9, damage: 34, reload: 1.9, splash: 0.9, shotNoise: 5 },
-      { cost: 95, range: 3.2, damage: 60, reload: 1.8, splash: 1.0, shotNoise: 5.5 },
-      { cost: 180, range: 3.6, damage: 110, reload: 1.6, splash: 1.2, shotNoise: 6 },
+      { cost: 110, range: 4.35, damage: 34, reload: 1.9, splash: 0.9, shotNoise: 5 },
+      { cost: 95, range: 4.8, damage: 60, reload: 1.8, splash: 1.0, shotNoise: 5.5 },
+      { cost: 180, range: 5.4, damage: 110, reload: 1.6, splash: 1.2, shotNoise: 6 },
     ],
   },
   mist: {
@@ -74,9 +74,9 @@ export const TOWERS: Record<TowerKind, TowerInfo> = {
     hitsAir: false,
     pierce: 0,
     levels: [
-      { cost: 75, range: 2.0, slow: 0.65, hum: 0.6 },
-      { cost: 60, range: 2.3, slow: 0.52, hum: 0.6 },
-      { cost: 100, range: 2.7, slow: 0.4, hum: 0.6 },
+      { cost: 75, range: 2.5, slow: 0.65, hum: 0.6 },
+      { cost: 60, range: 2.9, slow: 0.52, hum: 0.6 },
+      { cost: 100, range: 3.4, slow: 0.4, hum: 0.6 },
     ],
   },
   drum: {
@@ -103,6 +103,9 @@ export const TOWERS: Record<TowerKind, TowerInfo> = {
   },
 };
 
+/** Weapons on open salt fire this many times as fast: the reward for risking the noise. */
+export const SALT_FIRE_RATE = 1.25;
+
 /** Harvesters on rock earn this share of their salt income. */
 export const ROCK_INCOME_SHARE = 0.5;
 
@@ -116,12 +119,19 @@ export interface EnemyInfo {
   /** Refinery health lost if it gets through. */
   toll: number;
   flies: boolean;
+  /** Weapons within this many cells fire more slowly. See JAM_FIRE_RATE. */
+  jams?: number;
 }
+
+/** Weapons near a jammer fire at this share of their normal speed. */
+export const JAM_FIRE_RATE = 0.5;
 
 export const ENEMIES: Record<EnemyKind, EnemyInfo> = {
   skiff: { name: 'Skiff', health: 42, speed: 1.5, armor: 0, reward: 6, toll: 1, flies: false },
   crawler: { name: 'Crawler', health: 120, speed: 0.75, armor: 8, reward: 12, toll: 2, flies: false },
   glider: { name: 'Glider', health: 55, speed: 1.15, armor: 0, reward: 9, toll: 1, flies: true },
+  breaker: { name: 'Breaker', health: 300, speed: 0.6, armor: 14, reward: 24, toll: 3, flies: false },
+  jammer: { name: 'Jammer', health: 170, speed: 0.8, armor: 4, reward: 20, toll: 2, flies: false, jams: 2.6 },
   boss: { name: 'Siege Hauler', health: 850, speed: 0.5, armor: 12, reward: 90, toll: 10, flies: false },
 };
 
@@ -138,21 +148,21 @@ export interface Group {
 const g = (kind: EnemyKind, count: number, gap: number, delay = 0): Group => ({ kind, count, gap, delay });
 
 export const WAVES: Group[][] = [
-  [g('skiff', 7, 1.4)],
-  [g('skiff', 11, 1.1)],
-  [g('skiff', 8, 1.0), g('crawler', 3, 2.5, 6)],
-  [g('glider', 6, 1.6), g('skiff', 8, 1.0, 5)],
-  [g('boss', 1, 1), g('skiff', 10, 1.0, 3)],
-  [g('crawler', 8, 1.8), g('glider', 5, 1.5, 6)],
-  [g('skiff', 22, 0.6)],
-  [g('glider', 12, 1.1), g('crawler', 6, 1.8, 4)],
-  [g('crawler', 12, 1.4), g('skiff', 12, 0.7, 8)],
-  [g('boss', 2, 9), g('glider', 10, 1.2, 4)],
-  [g('skiff', 30, 0.5), g('crawler', 8, 1.5, 6)],
-  [g('glider', 18, 0.8), g('crawler', 10, 1.3, 5)],
-  [g('crawler', 20, 1.0), g('skiff', 16, 0.6, 8)],
-  [g('glider', 16, 0.7), g('skiff', 26, 0.5, 4), g('crawler', 12, 1.1, 8)],
-  [g('boss', 4, 7), g('crawler', 14, 1.2, 5), g('glider', 14, 0.9, 10)],
+  [g('skiff', 10, 1.09)],
+  [g('skiff', 16, 0.82)],
+  [g('skiff', 12, 0.74), g('crawler', 5, 1.8, 5)],
+  [g('glider', 10, 1.09), g('skiff', 13, 0.7, 4)],
+  [g('boss', 1, 1), g('skiff', 17, 0.67, 3)],
+  [g('crawler', 13, 1.14), g('glider', 10, 0.93, 5), g('breaker', 1, 0.71, 9)],
+  [g('skiff', 41, 0.34), g('jammer', 3, 3.42, 3)],
+  [g('glider', 23, 0.62), g('crawler', 12, 1.05, 4), g('breaker', 3, 2.63, 7)],
+  [g('crawler', 24, 0.76), g('skiff', 24, 0.38, 7), g('jammer', 3, 3.8, 4)],
+  [g('boss', 3, 8), g('glider', 21, 0.61, 4), g('breaker', 5, 1.83, 10)],
+  [g('skiff', 61, 0.25), g('crawler', 19, 0.76, 5), g('jammer', 5, 2.35, 4)],
+  [g('glider', 40, 0.37), g('crawler', 21, 0.62, 5), g('breaker', 9, 1.42, 7)],
+  [g('crawler', 46, 0.47), g('skiff', 36, 0.27, 7), g('jammer', 7, 2.2, 4)],
+  [g('glider', 38, 0.32), g('skiff', 60, 0.22, 4), g('crawler', 26, 0.53, 7), g('breaker', 11, 1.17, 9)],
+  [g('boss', 6, 6), g('crawler', 31, 0.57, 5), g('glider', 35, 0.39, 9), g('breaker', 12, 1.29, 8), g('jammer', 8, 2.58, 6)],
 ];
 
 export const UNDERTOW = {
@@ -164,8 +174,9 @@ export const UNDERTOW = {
   /** Seconds of warning before it strikes. */
   warning: 4,
   /** Strike radius in cells. */
-  radius: 1.8,
-  damage: 260,
+  radius: 2.3,
+  /** Dealt to every ground raider in the radius, whatever the Undertow came for. */
+  damage: 520,
   /** Extra strike damage per wave after the first, as a multiplier. */
   damageGrowth: 1.12,
 };

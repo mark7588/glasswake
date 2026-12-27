@@ -10,10 +10,10 @@ import type { Session } from './session';
 /** Extra sharpness of the picture. */
 const SHARP = 1.6;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TURNING = new Set(['bolt', 'cannon', 'skiff', 'crawler', 'glider', 'boss']);
+const TURNING = new Set(['bolt', 'cannon', 'skiff', 'crawler', 'glider', 'breaker', 'jammer', 'boss']);
 /** On-screen width of each picture. */
 const WIDTH: Record<string, number> = {
-  bolt: 40, cannon: 50, mist: 36, drum: 48, harvester: 66, skiff: 44, crawler: 58, glider: 54, boss: 96,
+  bolt: 40, cannon: 50, mist: 36, drum: 48, harvester: 66, skiff: 44, crawler: 58, glider: 54, breaker: 78, jammer: 52, boss: 96,
 };
 /** Height above the ground for each raider. */
 const hover = (e: Enemy) => (ENEMIES[e.kind].flies ? 46 : e.kind === 'boss' ? 6 : 4);
@@ -176,11 +176,14 @@ export class BoardScene extends Phaser.Scene {
 
     for (const e of game.enemies) {
       const v = toView(e), flies = ENEMIES[e.kind].flies;
+      const jams = ENEMIES[e.kind].jams;
+      if (jams) this.ring(e, jams, 0xa02be0, 0.09);
       o.fillStyle(0x0c1238, flies ? 0.22 : 0.3).fillEllipse(v.x, v.y + 2, WIDTH[e.kind] * 0.75, WIDTH[e.kind] * 0.3);
     }
     for (const b of game.buildings) {
       const v = toView(b), y = v.y - liftAt(b.x, b.y);
       for (let i = 0; i < b.level; i++) o.fillStyle(0xf09a00).fillCircle(v.x - 5 + i * 10 + (b.level === 1 ? 5 : 0), y + 13, 3.4);
+      if (b.jammed) o.lineStyle(3, 0xa02be0, 0.9).strokeEllipse(v.x, y + 2, 50, 25);
       if (b.kind === 'mist' && game.phase === 'wave') {
         const r = game.stats(b).range!;
         o.fillStyle(0x36cfe0, 0.13).fillEllipse(v.x, v.y, r * TILE_W * Math.SQRT2, r * TILE_H * Math.SQRT2, 48);
